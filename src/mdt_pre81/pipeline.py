@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Orquestra as etapas lendo config/projeto.yml. Cada etapa grava em `saida/` e pode rodar sozinha."""
+import json
 import os, sys
 import numpy as np
 import geopandas as gpd
@@ -227,7 +228,17 @@ def etapa_webmap(cfg):
     hist = _h.carregar_resultados(cfg.get("historicas"), _saida(cfg))
     if not w.get("mostrar_drenagem_1979", False):      # drenagem/água Landsat 1979 fora do webmap (decisão do projeto)
         drenagem = agua = None
-    kw = dict(hidro_ibge=(hidro, hpol), ana=ana_g, historicas=hist, cartas=cartas, aoi=aoi, natd=natd, drenagem=drenagem, agua=agua, curvas=curvas, mdt=mdt, landsat=lan,
+    planta = None
+    pv = w.get("planta_viaria")
+    if pv:
+        pj = os.path.join(cfg["_base"], pv["json"])
+        if os.path.exists(pj):
+            planta = json.load(open(pj, encoding="utf-8"))
+            for ch in ("pdf", "dwg"):
+                if pv.get(ch):
+                    planta["_" + ch] = os.path.join(cfg["_base"], pv[ch])
+                    planta[ch] = "assets/" + os.path.basename(pv[ch])
+    kw = dict(planta=planta, hidro_ibge=(hidro, hpol), ana=ana_g, historicas=hist, cartas=cartas, aoi=aoi, natd=natd, drenagem=drenagem, agua=agua, curvas=curvas, mdt=mdt, landsat=lan,
               wms=w.get("wms") or [], titulo=w.get("titulo", "Projeto Isabel — MDT pré-1981"), resumo=w.get("resumo", ""))
     pasta = os.path.normpath(os.path.join(cfg["_base"], w.get("pasta_site", "docs")))
     out = [webmap.build_webmap(pasta, modo="site", **kw)]

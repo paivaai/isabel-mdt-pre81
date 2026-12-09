@@ -33,6 +33,23 @@ table.at td:first-child{font-weight:600;color:#556}
 #v3dbar{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:8px;align-items:center;color:#fff;flex-wrap:wrap}
 #v3dbar button{background:#222a38;color:#fff;border-color:#445}
 #v3dinfo{position:absolute;left:8px;bottom:8px;color:#9fb0c8;font-size:12px}
+
+.sw2{display:inline-block;width:22px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+#info{position:absolute;inset:0;z-index:3000;background:rgba(10,14,22,.55);display:none;align-items:center;justify-content:center}
+#info .cx{background:var(--bg);color:var(--fg);width:min(940px,96vw);height:min(86vh,720px);border-radius:10px;box-shadow:var(--sh);display:flex;flex-direction:column;overflow:hidden}
+#info .topo{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--bd);flex-wrap:wrap}
+#info .topo h3{margin:0 auto 0 0;font-size:15px}
+#info .corpo{flex:1;overflow:auto;padding:10px 14px;font-size:14px;line-height:1.5}
+#info .corpo h4{margin:14px 0 4px;font-size:14px}
+#info table.vias{border-collapse:collapse;width:100%;font-size:12.5px}
+#info table.vias th{position:sticky;top:0;background:var(--bg);text-align:left;border-bottom:2px solid var(--bd);padding:4px 6px}
+#info table.vias td{border-bottom:1px solid var(--bd);padding:4px 6px;vertical-align:top}
+#info table.vias tr.v{cursor:pointer}#info table.vias tr.v:hover{background:rgba(31,111,235,.12)}
+#info input[type=search]{width:100%;box-sizing:border-box;padding:6px 8px;margin-bottom:8px;font:inherit;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--fg)}
+#info iframe{width:100%;height:100%;border:0;min-height:420px}
+#info .passo{display:flex;gap:8px;margin:6px 0}#info .passo b.n{background:var(--ac);color:#fff;border-radius:50%;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.rotvia{background:#fff;color:#b71c1c;border:2px solid #b71c1c;border-radius:12px;font:700 11px/16px system-ui;text-align:center;min-width:22px;padding:0 3px;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+@media (max-width:640px){#info .cx{width:100vw;height:100dvh;border-radius:0}#info .corpo{font-size:15px}}
 @media (max-width:640px){
 .painel.camadas{max-width:min(78vw,300px);font-size:14px;padding:6px 8px}
 .painel.camadas .resumo{display:none}
@@ -47,6 +64,7 @@ table.at td:first-child{font-weight:600;color:#556}
 <div id="mapa"></div>
 <div id="coord" class="painel">—</div>
 <div id="med" class="painel"></div>
+<div id="info"><div class="cx"><div class="topo"><h3>🗺️ Planta Viária de Zacarias — como entender</h3><button data-t="ler" class="on">Como ler</button><button data-t="tab">Tabela de vias</button><button data-t="pdf">PDF</button><button id="infox">✕</button></div><div class="corpo" id="infoc"></div></div></div>
 <div id="v3d"><div id="v3dbar"><button id="v3dx">✕ Fechar</button>
 <label>Exagero vertical <input id="v3de" type="range" min="1" max="12" step="0.5" value="3"> <b id="v3dv">3×</b></label></div>
 <div id="v3dinfo">Arraste para girar · roda/pinça para zoom · Shift+arrastar para deslocar</div></div>
@@ -99,7 +117,12 @@ D.camadas.forEach(function(c){
       pointToLayer:function(f,ll){return L.circleMarker(ll,{radius:4,bubblingMouseEvents:false});},
       onEachFeature:function(f,l){
         if(c.id==="aoi") { if(l.options) l.options.interactive=false; return; }
-        l.bindPopup("<b>"+esc(c.rotulo)+"</b>"+tabela(f.properties),{maxWidth:360});
+        var pr = f.properties;
+        if(c.id==="dwg_estradas"){
+          pr = {"Via":pr.nome||(pr.codigo?"Estrada Municipal "+pr.codigo:"Estrada (sem identificação no DWG)"),"Nº na tabela":pr.n,"Início":pr.inicio,"Final":pr.final,"Bairro(s)":pr.bairros,"Largura média (m)":pr.largura_m,"Extensão total da via (m)":pr.extensao_m};
+        } else if(c.id==="dwg_corregos"){ pr = {"Nome":pr.nome||"Córrego (sem nome no DWG)"}; }
+        else if(c.grupo){ pr = {"Elemento":c.rotulo,"Camada no DWG":pr.camada_dwg}; }
+        l.bindPopup("<b>"+esc(c.rotulo)+"</b>"+tabela(pr),{maxWidth:360});
       }
     });
   }
@@ -111,6 +134,15 @@ D.camadas.forEach(function(c){
   cam["wms"+i] = {layer:l, def:{id:"wms"+i,rotulo:w.nome,tipo:"wms",ligado:false}};
 });
 
+if(D.planta){(function(){
+  var rl = L.layerGroup();
+  (D.planta.rotulos||[]).forEach(function(r){
+    L.marker([r.lat,r.lon],{icon:L.divIcon({className:"",html:"<div class='rotvia'>"+esc(r.n?r.n:r.codigo.replace("ZCR-",""))+"</div>",iconSize:[26,18],iconAnchor:[13,9]}),interactive:false,keyboard:false}).addTo(rl);
+  });
+  cam.dwg_rotulos = {layer:rl, def:{id:"dwg_rotulos",rotulo:"Números das estradas",tipo:"geojson",estilo:{color:"#b71c1c"},grupo:"Planta Viária de Zacarias (DWG, 06/2025)",ligado:true}};
+  rl.addTo(map);
+})();}
+
 var Painel = L.Control.extend({
   options:{position:"topright"},
   onAdd:function(){
@@ -119,8 +151,10 @@ var Painel = L.Control.extend({
     h += "<h2>Mapa de fundo</h2>";
     Object.keys(bases).forEach(function(n){h += "<label><input type='radio' name='base' value='"+n+"'"+(n===baseAtual?" checked":"")+"> "+n+"</label>";});
     h += "<h2>Resultados</h2>";
+    var grupoAtual = null;
     Object.keys(cam).forEach(function(id){
       var c = cam[id].def, sw="";
+      if(c.grupo && c.grupo!==grupoAtual){grupoAtual=c.grupo; h += "<h2>"+esc(c.grupo)+"</h2>";}
       if(c.tipo==="geojson" && !(c.classes && Object.keys(c.classes).length)){sw = "<span class='sw' style='background:"+((c.estilo||{}).color||"#888")+"'></span>";}
       var on = c.ligado?" checked":"";
       h += "<label><input type='checkbox' data-id='"+id+"'"+on+"> "+sw+esc(c.rotulo)+"</label>";
@@ -130,6 +164,7 @@ var Painel = L.Control.extend({
     });
     h += "<h2>Referência</h2><label><input type='checkbox' id='rot'> Rótulos e limites (Esri)</label></details>";
     h += "<div class='barra'><button id='bTodos'>Desmarcar todos</button><button id='bMed'>📏 Régua</button><button id='bArea'>▱ Área</button><button id='bPin'>📍 Pin</button><button id='bLimpa'>Limpar</button><button id='bFull'>⛶ Tela cheia</button>"
+         + (D.planta?"<button id='bInfo' style='font-weight:700'>ℹ️ Entenda a Planta Viária</button>":"")
          + (D.grade?"<button id='b3d'>🏔 Ver MDT em 3D</button>":"")+"</div>";
     d.innerHTML = h; return d;
   }
@@ -153,6 +188,57 @@ pe.querySelector("#bFull").onclick = function(){
   var el = document.documentElement;
   if(document.fullscreenElement){document.exitFullscreen();} else if(el.requestFullscreen){el.requestFullscreen();}
 };
+
+
+/* ===== Planta Viária (DWG): rótulos, informativo, tabela, PDF ===== */
+if(D.planta){(function(){
+  var P = D.planta;
+  var box = document.getElementById("info"), cont = document.getElementById("infoc");
+  var leg = [["#e53935","Estradas e vias (clique para ver nome, início, final, bairros, largura e extensão)"],["#1e88e5","Córregos e cursos d'água"],["#8d6e63","Limites de propriedades / glebas"],["#2e7d32","Linhão de transmissão / servidão"],["#111","Limite do município"],["#8e24aa","Lagoa, cercas e divisas"]];
+  function tLer(){
+    var h = "<p>Esta é a <b>Planta Viária do Município de Zacarias</b> (jun/2025), desenhada em CAD (DWG) e colocada aqui <b>por cima do mapa</b>, no lugar certo. Use as caixas do painel para ligar e desligar cada parte.</p><h4>Como usar</h4>";
+    [["Ligue “Estradas e vias” no painel (já vem ligada). As estradas aparecem em vermelho."],["Procure no mapa os <b>círculos com número</b> (ex.: 15, 16): é o <b>número da estrada</b> na tabela oficial."],["<b>Clique numa estrada</b>: abre o nome (ZCR), onde começa, onde termina, bairros, largura e extensão."],["Em <b>Tabela de vias</b>, procure pelo nome ou bairro e <b>clique na linha</b> para o mapa ir até a estrada."],["Em <b>PDF</b>, veja a planta impressa original, com legenda e carimbo."],["Use a transparência/ligar-desligar do mapa de fundo para comparar com a imagem de satélite."]].forEach(function(x,i){h += "<div class='passo'><b class='n'>"+(i+1)+"</b><span>"+x[0]+"</span></div>";});
+    h += "<h4>Cores e símbolos</h4>";
+    leg.forEach(function(l){h += "<div><span class='sw2' style='border-color:"+l[0]+"'></span>"+l[1]+"</div>";});
+    h += "<h4>O que é “ZCR”?</h4><p>É o código das estradas municipais de Zacarias. Ex.: <b>ZCR-168</b> é a Estrada Municipal 168. Algumas estradas têm <b>trechos</b> (Trecho 01, 02…). Estradas sem círculo ou sem dados na tabela aparecem só como “Estrada” (o desenho não as identifica).</p>";
+    h += "<h4>Atenção</h4><p>• Os dados vêm do desenho CAD e podem ter pequenas diferenças de posição em relação à imagem de satélite.<br>• O DWG não informa o datum: foi assumido <b>SIRGAS 2000 / UTM 22S</b>"+(P.crs?" ("+esc(P.crs)+")":"")+". Se houver deslocamento de dezenas de metros, o datum original pode ser outro (ex.: SAD69).<br>• Extensão total informada na planta: 138.235 m. Escala original 1/28.250, data 13/06/2025.</p>";
+    if(P.dwg) h += "<p><a href='"+P.dwg+"' download>⬇ Baixar o DWG original</a></p>";
+    return h;
+  }
+  function tTab(){
+    var h = "<input type='search' id='bq' placeholder='Buscar por nome, código, bairro…'><div style='overflow:auto'><table class='vias'><thead><tr><th>Nº</th><th>Via</th><th>Início</th><th>Final</th><th>Bairro(s)</th><th>Larg. (m)</th><th>Ext. (m)</th></tr></thead><tbody>";
+    P.tabela.forEach(function(r,i){h += "<tr class='v' data-i='"+i+"'><td><b>"+esc(r.n)+"</b></td><td>"+esc(r.via)+"</td><td>"+esc(r.inicio)+"</td><td>"+esc(r.final)+"</td><td>"+esc(r.bairros)+"</td><td>"+esc(r.largura)+"</td><td>"+esc(r.extensao)+"</td></tr>";});
+    return h + "</tbody></table></div><p style='color:var(--mut);font-size:12px'>Fonte: tabela “Malha viária do município de Zacarias – SP (Anexo I)” da Planta Viária. Clique numa linha para localizar no mapa.</p>";
+  }
+  function tPdf(){
+    if(!P.pdf) return "<p>PDF não disponível.</p>";
+    return "<p><a href='"+P.pdf+"' target='_blank' rel='noopener'>🔗 Abrir o PDF em nova aba</a> · <a href='"+P.pdf+"' download>⬇ Baixar</a></p><iframe src='"+P.pdf+"#view=FitH'></iframe>";
+  }
+  function aba(t){
+    box.querySelectorAll(".topo button[data-t]").forEach(function(b){b.classList.toggle("on",b.dataset.t===t);});
+    cont.innerHTML = t==="tab"?tTab():t==="pdf"?tPdf():tLer(); cont.scrollTop=0;
+    if(t==="tab"){
+      var q=cont.querySelector("#bq");
+      q.oninput=function(){var v=q.value.toLowerCase();cont.querySelectorAll("tr.v").forEach(function(tr){tr.style.display=tr.textContent.toLowerCase().indexOf(v)<0?"none":"";});};
+    }
+  }
+  var dest = null;
+  function irPara(r){
+    var l = cam.dwg_estradas.layer, b = null;
+    l.eachLayer(function(f){var p=f.feature.properties; if(p.codigo===r.codigo && (!r.trecho || (p.nome||"").indexOf("Trecho "+r.trecho)>=0 || (p.nome||"").indexOf("Tr.0"+r.trecho)>=0)){b = b?b.extend(f.getBounds()):L.latLngBounds(f.getBounds().getSouthWest(),f.getBounds().getNorthEast());}});
+    if(!b){ l.eachLayer(function(f){if(f.feature.properties.codigo===r.codigo){b = b?b.extend(f.getBounds()):L.latLngBounds(f.getBounds().getSouthWest(),f.getBounds().getNorthEast());}}); }
+    box.style.display="none";
+    if(!map.hasLayer(l)) {l.addTo(map); var ck=pe.querySelector("input[data-id=dwg_estradas]"); if(ck) ck.checked=true;}
+    if(b){map.fitBounds(b.pad(.3)); if(dest) map.removeLayer(dest); dest=L.rectangle(b.pad(.05),{color:"#ffeb3b",weight:3,fill:false,interactive:false}).addTo(map); setTimeout(function(){if(dest){map.removeLayer(dest);dest=null;}},6000);}
+    else alert("Esta via ("+r.codigo+") não foi identificada no desenho do DWG; consulte o PDF.");
+  }
+  function abre(t){box.style.display="flex"; aba(t||"ler");}
+  box.querySelector(".topo").addEventListener("click",function(e){var t=e.target.dataset&&e.target.dataset.t; if(t) aba(t);});
+  document.getElementById("infox").onclick=function(){box.style.display="none";};
+  box.addEventListener("click",function(e){if(e.target===box) box.style.display="none"; var tr=e.target.closest&&e.target.closest("tr.v"); if(tr) irPara(P.tabela[+tr.dataset.i]);});
+  var b=pe.querySelector("#bInfo"); if(b) b.onclick=function(){abre("ler");};
+  window.__abrePlanta = abre;
+})();}
 
 var G = null;
 if(D.grade){

@@ -5,6 +5,8 @@ __pycache__/
 .venv/
 data/*
 !data/README.md
+!data/planta_viaria/
+!data/planta_viaria/*
 outputs/*
 !outputs/.gitkeep
 .ipynb_checkpoints/

@@ -60,3 +60,8 @@ webmap:
   # As que já vierem georreferenciadas (GeoTIFF/GeoPDF) entram sozinhas. Ex.:
   # cartas: [{nome: "Buritama MI 2633-2", arquivo: data/cartas_raster/buritama.pdf, crs: "EPSG:22522", bounds: [E0, N0, E1, N1]}]
   cartas: []
+  # Planta Viária do Município de Zacarias (DWG convertido -> json; PDF = informativo)
+  planta_viaria:
+    json: data/planta_viaria/planta_viaria.json
+    pdf: data/planta_viaria/Planta_Viaria_Zacarias_01-2025.pdf
+    dwg: data/planta_viaria/Planta_Viaria_Zacarias_01-2025.dwg

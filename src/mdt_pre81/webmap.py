@@ -25,6 +25,9 @@ PALETA = ["#e6194b", "#3cb44b", "#ffe119", "#4363d8", "#f58231", "#911eb4", "#46
 
 
 # ------------------------------------------------------------------ vetores
+SITE_URL = "https://paivaai.github.io/isabel-mdt-pre81/"
+
+
 def _gj(gdf, simplificar=0.0, max_cols=14, crs_metrico=CRS_ALVO):
     """GeoDataFrame -> dict GeoJSON em EPSG:4326, enxuto (precisão ~1 m, atributos truncados)."""
     if gdf is None or len(gdf) == 0:
@@ -140,7 +143,7 @@ def _raster_mdt(dem, transform, res, crs=CRS_ALVO, max_px=2000, grade_px=500):
 
 # ------------------------------------------------------------------ construção
 def montar_dados(aoi=None, natd=None, drenagem=None, agua=None, curvas=None, mdt=None, landsat=None,
-                 wms=None, titulo="Projeto Isabel — MDT pré-1981", resumo=None, cartas=None, historicas=None, hidro_ibge=None, ana=None):
+                 wms=None, titulo="Projeto Isabel — MDT pré-1981", resumo=None, cartas=None, historicas=None, hidro_ibge=None, ana=None, planta=None):
     """Retorna (dados_dict, arquivos_png {nome: bytes}). Rasters ficam como 'arquivo' (resolvido depois)."""
     dados = dict(titulo=titulo, resumo=resumo or "", camadas=[], wms=wms or [])
     arquivos = {}
@@ -220,6 +223,12 @@ def montar_dados(aoi=None, natd=None, drenagem=None, agua=None, curvas=None, mdt
                                                                      dashArray="6 4"), ligado=True))
         ll = a.to_crs("EPSG:4326").total_bounds
         centro = [[float(ll[1]), float(ll[0])], [float(ll[3]), float(ll[2])]]
+    if planta:
+        for c in planta["camadas"]:
+            dados["camadas"].append(dict(id=c["id"], rotulo=c["rotulo"], tipo="geojson", geojson=c["geojson"], estilo=c["estilo"],
+                                         grupo="Planta Viária de Zacarias (DWG, 06/2025)", ligado=c["id"] in ("dwg_estradas", "dwg_limite")))
+        dados["planta"] = dict(tabela=planta["tabela"], rotulos=planta["rotulos"], crs=planta["crs_assumido"],
+                               pdf=planta.get("pdf"), dwg=planta.get("dwg"))
     dados["extensao"] = centro or dados.get("mdt_bounds") or [[-21.4, -50.6], [-20.9, -50.0]]
     return dados, arquivos
 
@@ -229,6 +238,9 @@ def build_webmap(saida, modo="site", **kw):
     dados, arquivos = montar_dados(**kw)
     os.makedirs(saida, exist_ok=True)
     if modo == "standalone":
+        for k in ("pdf", "dwg"):      # no arquivo único não há pasta assets: aponta para o site publicado
+            if (dados.get("planta") or {}).get(k):
+                dados["planta"][k] = SITE_URL + dados["planta"][k]
         for c in dados["camadas"]:
             if c["tipo"] == "raster":
                 c["url"] = "data:image/png;base64," + base64.b64encode(arquivos[c["arquivo"]]).decode()
@@ -241,6 +253,10 @@ def build_webmap(saida, modo="site", **kw):
         shutil.rmtree(ass, ignore_errors=True); os.makedirs(ass)
         for nome, b in arquivos.items():
             open(os.path.join(ass, nome), "wb").write(b)
+        for chave in ("pdf", "dwg"):
+            orig = (kw.get("planta") or {}).get("_" + chave)
+            if orig and os.path.exists(orig):
+                shutil.copy(orig, os.path.join(ass, os.path.basename(orig)))
         for c in dados["camadas"]:
             if c["tipo"] == "raster":
                 c["url"] = "assets/" + c["arquivo"]
