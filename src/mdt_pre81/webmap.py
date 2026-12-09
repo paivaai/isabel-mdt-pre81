@@ -8,6 +8,7 @@ Camadas: Landsat 1979 melhorado, MDT pré-81 (cores + sombreado), curvas, drenag
 água 1979, NA_TD (por classe, com popup de atributos), AOI, WMS opcionais.
 Ferramentas: opacidade, coordenadas, altitude do MDT, régua/área/marcador, tela cheia, 3D.
 """
+import math
 import os, io, json, base64, shutil, warnings
 import numpy as np
 import geopandas as gpd
@@ -227,7 +228,14 @@ def montar_dados(aoi=None, natd=None, drenagem=None, agua=None, curvas=None, mdt
         for c in planta["camadas"]:
             dados["camadas"].append(dict(id=c["id"], rotulo=c["rotulo"], tipo="geojson", geojson=c["geojson"], estilo=c["estilo"],
                                          grupo="Planta Viária de Zacarias (DWG, 06/2025)", ligado=c["id"] in ("dwg_estradas", "dwg_limite")))
-        dados["planta"] = dict(tabela=planta["tabela"], rotulos=planta["rotulos"], crs=planta["crs_assumido"],
+        from pyproj import Transformer
+        crs0 = planta["crs_assumido"]
+        base = Transformer.from_crs(crs0, "EPSG:4326", always_xy=True).transform(608000, 7676000)
+        datums = {}
+        for nome, epsg in (("sirgas", crs0), ("sad69", "EPSG:29192"), ("corrego", "EPSG:22522")):
+            x, y = Transformer.from_crs(epsg, "EPSG:4326", always_xy=True).transform(608000, 7676000)
+            datums[nome] = [round((y - base[1]) * 111000), round((x - base[0]) * 111000 * math.cos(math.radians(base[1])))]
+        dados["planta"] = dict(datums=datums, tabela=planta["tabela"], rotulos=planta["rotulos"], crs=planta["crs_assumido"],
                                pdf=planta.get("pdf"), dwg=planta.get("dwg"))
     dados["extensao"] = centro or dados.get("mdt_bounds") or [[-21.4, -50.6], [-20.9, -50.0]]
     return dados, arquivos

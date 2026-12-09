@@ -25,7 +25,7 @@ button{font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--
 button:hover,button.on{border-color:var(--ac);color:var(--ac)}
 .barra{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 #coord{position:absolute;left:8px;bottom:22px;z-index:900;padding:3px 8px;font:12px ui-monospace,Menlo,Consolas,monospace;pointer-events:none}
-#med{position:absolute;right:8px;bottom:22px;z-index:900;padding:4px 8px;display:none}
+#med{position:absolute;left:8px;bottom:58px;z-index:1100;padding:6px 10px;display:none;font-weight:600;max-width:70vw}
 table.at{border-collapse:collapse;font-size:12px}table.at td{border-bottom:1px solid #ddd;padding:2px 6px;vertical-align:top}
 table.at td:first-child{font-weight:600;color:#556}
 #v3d{position:absolute;inset:0;z-index:2000;background:#10151d;display:none}
@@ -238,6 +238,40 @@ if(D.planta){(function(){
   box.addEventListener("click",function(e){if(e.target===box) box.style.display="none"; var tr=e.target.closest&&e.target.closest("tr.v"); if(tr) irPara(P.tabela[+tr.dataset.i]);});
   var b=pe.querySelector("#bInfo"); if(b) b.onclick=function(){abre("ler");};
   window.__abrePlanta = abre;
+  /* --- controles do DWG no painel: desmarcar, datum e ajuste fino --- */
+  var hs = pe.querySelectorAll("h2"), h2 = null;
+  hs.forEach(function(x){if(x.textContent.indexOf("Planta Vi")===0) h2 = x;});
+  var dt = P.datums||{sirgas:[0,0]}, cur = [0,0];
+  var div = document.createElement("div"); div.style.cssText="margin:4px 0 8px;font-size:12px";
+  div.innerHTML = "<button id='bDwgOff'>Desmarcar camadas do DWG</button> <button id='bDwgOn'>Marcar estradas</button>"
+    + "<div style='margin-top:6px'>Datum do DWG: <select id='dDatum'><option value='sad69'>SAD69 (desloca ~"+Math.round(Math.hypot(dt.sad69[0],dt.sad69[1]))+" m)</option><option value='corrego'>Córrego Alegre</option><option value='sirgas'>SIRGAS 2000 / WGS84</option></select></div>"
+    + "<div style='margin-top:4px'>Ajuste fino (m): N <input id='aN' type='number' value='0' step='5' style='width:56px'> E <input id='aE' type='number' value='0' step='5' style='width:56px'></div>"
+    + "<div id='aTxt' style='color:var(--mut);margin-top:2px'></div>";
+  if(h2) h2.parentNode.insertBefore(div,h2.nextSibling);
+  function mv(a,dla,dlo){return Array.isArray(a)?a.map(function(x){return mv(x,dla,dlo);}):L.latLng(a.lat+dla,a.lng+dlo);}
+  function ajusta(){
+    var d = dt[div.querySelector("#dDatum").value]||[0,0];
+    var n = d[0]+(+div.querySelector("#aN").value||0), e = d[1]+(+div.querySelector("#aE").value||0);
+    var la = n/111000, lo = e/(111000*Math.cos(-21.05*Math.PI/180));
+    var dla = la-cur[0], dlo = lo-cur[1]; cur=[la,lo];
+    Object.keys(cam).forEach(function(id){
+      if(id.indexOf("dwg_")!==0) return;
+      cam[id].layer.eachLayer(function(f){ if(f.setLatLngs) f.setLatLngs(mv(f.getLatLngs(),dla,dlo)); else if(f.setLatLng) f.setLatLng(mv(f.getLatLng(),dla,dlo)); });
+    });
+    div.querySelector("#aTxt").textContent = "Deslocamento aplicado: N "+n.toFixed(0)+" m, E "+e.toFixed(0)+" m (em relação ao SIRGAS 2000)";
+  }
+  div.querySelector("#dDatum").onchange=ajusta; div.querySelector("#aN").onchange=ajusta; div.querySelector("#aE").onchange=ajusta;
+  function marca(ids, on){
+    Object.keys(cam).forEach(function(id){
+      if(id.indexOf("dwg_")!==0) return;
+      var quer = on && ids.indexOf(id)>=0, ck = pe.querySelector("input[data-id="+id+"]");
+      if(quer){cam[id].layer.addTo(map);} else {map.removeLayer(cam[id].layer);}
+      if(ck) ck.checked = map.hasLayer(cam[id].layer);
+    });
+  }
+  div.querySelector("#bDwgOff").onclick=function(){marca([],false);};
+  div.querySelector("#bDwgOn").onclick=function(){marca(["dwg_estradas","dwg_rotulos"],true);};
+  ajusta();
 })();}
 
 var G = null;
