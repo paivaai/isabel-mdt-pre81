@@ -201,7 +201,7 @@ if(D.planta){(function(){
     h += "<h4>Cores e símbolos</h4>";
     leg.forEach(function(l){h += "<div><span class='sw2' style='border-color:"+l[0]+"'></span>"+l[1]+"</div>";});
     h += "<h4>O que é “ZCR”?</h4><p>É o código das estradas municipais de Zacarias. Ex.: <b>ZCR-168</b> é a Estrada Municipal 168. Algumas estradas têm <b>trechos</b> (Trecho 01, 02…). Estradas sem círculo ou sem dados na tabela aparecem só como “Estrada” (o desenho não as identifica).</p>";
-    h += "<h4>Atenção</h4><p>• Os dados vêm do desenho CAD e podem ter pequenas diferenças de posição em relação à imagem de satélite.<br>• <b>*Córregos:</b> o DWG não declara o datum (usado: SIRGAS 2000, UTM 22S). Os córregos do desenho não coincidem com os rios das imagens de 1967/1973 nem com a hidrografia da ANA/IBGE; a diferença é maior que um erro de datum. Para rio antigo, use as camadas de hidrografia e imagens antigas. Estradas e limites seguem a planta.<br>Extensão total informada na planta: 138.235 m. Escala original 1/28.250, data 13/06/2025.</p>";
+    h += "<h4>Atenção</h4><p>• Os dados vêm do desenho CAD e podem ter pequenas diferenças de posição em relação à imagem de satélite.<br>• <b>*Datum:</b> o DWG não declara o datum; ele está exibido em <b>Córrego Alegre</b> (UTM 22S), igual às bases antigas. No painel dá para trocar para SAD69 ou SIRGAS 2000 e fazer ajuste fino. Os córregos do desenho podem não coincidir com os rios das imagens de 1967/1973 nem com a ANA/IBGE.<br>Extensão total informada na planta: 138.235 m. Escala original 1/28.250, data 13/06/2025.</p>";
     if(P.dwg) h += "<p><a href='"+P.dwg+"' download>⬇ Baixar o DWG original</a></p>";
     return h;
   }
@@ -244,9 +244,9 @@ if(D.planta){(function(){
   var dt = P.datums||{sirgas:[0,0]}, cur = [0,0];
   var div = document.createElement("div"); div.style.cssText="margin:4px 0 8px;font-size:12px";
   div.innerHTML = "<button id='bDwgOff'>Desmarcar camadas do DWG</button> <button id='bDwgOn'>Marcar estradas</button>"
-    + "<div style='margin-top:6px'>Datum do DWG: <select id='dDatum'><option value='sirgas'>SIRGAS 2000 / WGS84 (original do DWG)</option><option value='sad69'>SAD69 (desloca ~"+Math.round(Math.hypot(dt.sad69[0],dt.sad69[1]))+" m)</option><option value='corrego'>Córrego Alegre</option></select></div>"
+    + "<div style='margin-top:6px'>Datum do DWG: <select id='dDatum'><option value='corrego'>Córrego Alegre* (desloca ~"+Math.round(Math.hypot(dt.corrego[0],dt.corrego[1]))+" m)</option><option value='sad69'>SAD69 (desloca ~"+Math.round(Math.hypot(dt.sad69[0],dt.sad69[1]))+" m)</option><option value='sirgas'>SIRGAS 2000 / WGS84 (original do DWG)</option></select></div>"
     + "<div style='margin-top:4px'>Ajuste fino (m): N <input id='aN' type='number' value='0' step='5' style='width:56px'> E <input id='aE' type='number' value='0' step='5' style='width:56px'></div>"
-    + "<div id='aTxt' style='color:var(--mut);margin-top:2px'></div><div style='margin-top:4px;color:#b71c1c'><b>*</b> Os córregos do DWG foram desenhados em outra base e <b>não coincidem</b> com os rios das imagens antigas, da ANA ou do IBGE (diferença de dezenas a centenas de metros, não é só datum). Use-os como referência atual.</div>";
+    + "<div id='aTxt' style='color:var(--mut);margin-top:2px'></div><div style='margin-top:4px;color:#b71c1c'><b>*</b> Camadas do DWG exibidas em <b>Córrego Alegre</b> (UTM 22S), igual às bases antigas. O desenho não declara o datum; pode haver diferenças em relação ao SIRGAS 2000. Os córregos do DWG podem não coincidir com os rios das imagens antigas.</div>";
   if(h2) h2.parentNode.insertBefore(div,h2.nextSibling);
   function mv(a,dla,dlo){return Array.isArray(a)?a.map(function(x){return mv(x,dla,dlo);}):L.latLng(a.lat+dla,a.lng+dlo);}
   function ajusta(){
