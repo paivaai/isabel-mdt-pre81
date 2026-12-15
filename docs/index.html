@@ -197,7 +197,7 @@ if(D.planta){(function(){
   var leg = [["#e53935","Estradas e vias (clique para ver nome, início, final, bairros, largura e extensão)"],["#1e88e5","Córregos e cursos d'água"],["#8d6e63","Limites de propriedades / glebas"],["#2e7d32","Linhão de transmissão / servidão"],["#111","Limite do município"],["#8e24aa","Lagoa, cercas e divisas"]];
   function tLer(){
     var h = "<p>Esta é a <b>Planta Viária do Município de Zacarias</b> (jun/2025), desenhada em CAD (DWG) e colocada aqui <b>por cima do mapa</b>, no lugar certo. Use as caixas do painel para ligar e desligar cada parte.</p><h4>Como usar</h4>";
-    [["Ligue “Estradas e vias” no painel (já vem ligada). As estradas aparecem em vermelho."],["Procure no mapa os <b>círculos com número</b> (ex.: 15, 16): é o <b>número da estrada</b> na tabela oficial."],["<b>Clique numa estrada</b>: abre o nome (ZCR), onde começa, onde termina, bairros, largura e extensão."],["Em <b>Tabela de vias</b>, procure pelo nome ou bairro e <b>clique na linha</b> para o mapa ir até a estrada."],["Em <b>PDF</b>, veja a planta impressa original, com legenda e carimbo."],["Use a transparência/ligar-desligar do mapa de fundo para comparar com a imagem de satélite."]].forEach(function(x,i){h += "<div class='passo'><b class='n'>"+(i+1)+"</b><span>"+x[0]+"</span></div>";});
+    [["Ligue “Estradas e vias” no painel (já vem ligada). As estradas aparecem em vermelho."],["Procure no mapa os <b>círculos com número</b> (ex.: 15, 16): é o <b>número da estrada</b> na tabela oficial."],["<b>Clique numa estrada</b>: abre o nome (ZCR), onde começa, onde termina, bairros, largura e extensão."],["Em <b>Tabela de vias</b>, procure pelo nome ou bairro e <b>clique na linha</b> para o mapa ir até a estrada."],["Em <b>PDF</b>, veja a planta impressa original, com legenda e carimbo."],["Ligue <b>“Planta em PDF georreferenciada”</b> para ver a própria planta impressa (nomes de fazendas, estradas, córregos) por cima do mapa; ajuste a transparência no controle deslizante."],["Use a transparência/ligar-desligar do mapa de fundo para comparar com a imagem de satélite."]].forEach(function(x,i){h += "<div class='passo'><b class='n'>"+(i+1)+"</b><span>"+x[0]+"</span></div>";});
     h += "<h4>Cores e símbolos</h4>";
     leg.forEach(function(l){h += "<div><span class='sw2' style='border-color:"+l[0]+"'></span>"+l[1]+"</div>";});
     h += "<h4>O que é “ZCR”?</h4><p>É o código das estradas municipais de Zacarias. Ex.: <b>ZCR-168</b> é a Estrada Municipal 168. Algumas estradas têm <b>trechos</b> (Trecho 01, 02…). Estradas sem círculo ou sem dados na tabela aparecem só como “Estrada” (o desenho não as identifica).</p>";
@@ -256,6 +256,7 @@ if(D.planta){(function(){
     var dla = la-cur[0], dlo = lo-cur[1]; cur=[la,lo];
     Object.keys(cam).forEach(function(id){
       if(id.indexOf("dwg_")!==0) return;
+      if(cam[id].layer.setBounds){var bb=cam[id].layer.getBounds(); cam[id].layer.setBounds([[bb.getSouth()+dla,bb.getWest()+dlo],[bb.getNorth()+dla,bb.getEast()+dlo]]); return;}
       cam[id].layer.eachLayer(function(f){ if(f.setLatLngs) f.setLatLngs(mv(f.getLatLngs(),dla,dlo)); else if(f.setLatLng) f.setLatLng(mv(f.getLatLng(),dla,dlo)); });
     });
     div.querySelector("#aTxt").textContent = "Deslocamento aplicado: N "+n.toFixed(0)+" m, E "+e.toFixed(0)+" m (em relação ao SIRGAS 2000)";
