@@ -30,8 +30,13 @@ dtr,dw,dh=calculate_default_transform('EPSG:31982','EPSG:4326',w,h,*rasterio.tra
 dst=np.zeros((4,dh,dw),np.float32)
 for b in range(4):
     reproject(src[...,b],dst[b],src_transform=tr,src_crs='EPSG:31982',dst_transform=dtr,dst_crs='EPSG:4326',resampling=Resampling.bilinear)
-A=dst[3]; C=np.where(A>0,dst[:3]/np.maximum(A,1)*255,255).clip(0,255)
-out=np.dstack([C.transpose(1,2,0),A]).astype(np.uint8)
+from scipy import ndimage as ndi
+M=np.clip(dst[3]/255.0*1.3,0,1)          # traço levemente mais grosso
+halo=np.clip(ndi.maximum_filter(M,size=5)*0.7,0,1)             # contorno escuro p/ contraste sobre o satélite
+al=M+halo*(1-M)
+rgb=np.where(al[...,None]>0,255*M[...,None]/np.maximum(al[...,None],1e-6),0)
+rgb=np.repeat(rgb,3,axis=2)
+out=np.dstack([rgb,al*255]).clip(0,255).astype(np.uint8)
 Image.fromarray(out,'RGBA').save('data/planta_viaria/planta_pdf_georef.png')
 west,north=dtr*(0,0); east,south=dtr*(dw,dh)
 b=[[south,west],[north,east]]

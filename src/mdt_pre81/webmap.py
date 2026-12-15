@@ -232,7 +232,7 @@ def montar_dados(aoi=None, natd=None, drenagem=None, agua=None, curvas=None, mdt
             arquivos["planta_viaria_pdf.png"] = open(planta["_raster_png"], "rb").read()
             dados["camadas"].append(dict(id="dwg_pdf", rotulo="Planta em PDF georreferenciada (imagem)", tipo="raster",
                                          arquivo="planta_viaria_pdf.png", bounds=planta["raster_bounds"],
-                                         grupo="Planta Viária de Zacarias (DWG, 06/2025)", ligado=False, opacidade=0.85))
+                                         grupo="Planta Viária de Zacarias (DWG, 06/2025)", ligado=True, opacidade=0.9))
         from pyproj import Transformer
         crs0 = planta["crs_assumido"]
         base = Transformer.from_crs(crs0, "EPSG:4326", always_xy=True).transform(608000, 7676000)
