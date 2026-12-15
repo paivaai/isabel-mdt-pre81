@@ -24,7 +24,10 @@ ms=72/dpi
 # origem (em pt do PDF): canto sup. esq. do recorte
 xpt0=X0/k; ypt0=Y0/k
 E0=(xpt0-bx)/sx; N0=(ypt0-by)/sy
-tr=Affine(ms/sx,0,E0,0,ms/sy,N0)      # sy<0 => N diminui com y
+tr=Affine(ms/sx,0,E0,0,ms/sy,N0)      # sy<0 => N diminui com y  (referencial do DWG)
+# desfaz a rotação de 90° do desenho (mesma transformação de mdt_pre81.dwg.transforma)
+PIVO=(611400.0,7672000.0); DESTINO=(597675.0,7671490.0)
+tr=Affine.translation(*DESTINO)*Affine.rotation(90.0)*Affine.translation(-PIVO[0],-PIVO[1])*tr
 src=np.dstack([rgbp,a]).astype(np.float32)
 dtr,dw,dh=calculate_default_transform('EPSG:31982','EPSG:4326',w,h,*rasterio.transform.array_bounds(h,w,tr),resolution=5.5e-5)
 dst=np.zeros((4,dh,dw),np.float32)

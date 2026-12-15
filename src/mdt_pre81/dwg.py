@@ -34,7 +34,20 @@ CAMADA_GRUPO = {
     "SERVIDAO_DE_PASSAGEM_DE_RTAT": "linhao", "REDE_DE_TRANSMISSAO": "linhao", "EIXO LINHÃO": "linhao",
     "LAGOA": "outros", "CERCA": "outros", "CERCA DIVISA": "outros", "DIVISAS": "outros",
 }
+# O desenho está num referencial girado 90° (no sentido anti-horário é preciso girar para o norte real):
+# real = R(90°)·(p − PIVO) + DESTINO. Ajustado à hidrografia da ANA (pico nítido em 90°) e conferido com
+# pontos de controle marcados no mapa (erro ≈ 150 m).
+ROT_GRAUS = 90.0
+PIVO = (611400.0, 7672000.0)
+DESTINO = (597675.0, 7671490.0)
 NOMES_ESTRADA = ("ESTRADA", "VEREDA")
+
+
+def transforma(p, rot=None, pivo=PIVO, destino=DESTINO):
+    """Leva um ponto do referencial do DWG para UTM real (aplicando a rotação de 90°)."""
+    r = math.radians(ROT_GRAUS if rot is None else rot)
+    x, y = p[0] - pivo[0], p[1] - pivo[1]
+    return (destino[0] + x * math.cos(r) - y * math.sin(r), destino[1] + x * math.sin(r) + y * math.cos(r))
 
 
 def converter(dwg, dxf, bin_dwg2dxf=None):
@@ -191,7 +204,7 @@ def construir(dwg=None, dxf=None, crs=CRS_PADRAO, tol_m=3.0):
         dxf = os.path.splitext(dwg)[0] + ".dxf"
         converter(dwg, dxf)
     linhas, textos = geometrias(entidades(dxf))
-    ok = lambda p: 560000 < p[0] < 660000 and 7600000 < p[1] < 7720000
+    ok0 = ok = lambda p: 560000 < p[0] < 660000 and 7600000 < p[1] < 7720000
     tabela = tabela_vias(textos)
     if tabela and not any(r["n"] == "32" for r in tabela):   # a linha 32 só existe no PDF (conferida visualmente)
         tabela.append(dict(n="32", via="Estrada Municipal ZCR-461", inicio="Estrada Vicinal ZCR-225 - José Vitor dos Santos - Km 2,47",
@@ -203,10 +216,14 @@ def construir(dwg=None, dxf=None, crs=CRS_PADRAO, tol_m=3.0):
         por_cod.setdefault((r["codigo"], r["trecho"]), r)
         por_cod.setdefault((r["codigo"], ""), r)
 
+    rot = [(transforma(p), c, t) for p, c, t in rot]
+    textos = [(l, transforma(p), t) for l, p, t in textos if ok(p)]
+    ok = lambda p: True   # filtro já aplicado no referencial do DWG
+    linhas = [(l, [transforma(p) for p in pts], f) for l, pts, f in linhas if ok0(pts[0])]
     feats = collections.defaultdict(list)
     for lay, pts, fechada in linhas:
         g = CAMADA_GRUPO.get(lay)
-        if g is None or not ok(pts[0]) or len(pts) < 2:
+        if g is None or len(pts) < 2:
             continue
         if g == "propriedades" and lay == "" and len(pts) < 3 and LineString(pts).length < 2:
             continue
