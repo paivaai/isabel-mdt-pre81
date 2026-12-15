@@ -228,6 +228,11 @@ def montar_dados(aoi=None, natd=None, drenagem=None, agua=None, curvas=None, mdt
         for c in planta["camadas"]:
             dados["camadas"].append(dict(id=c["id"], rotulo=c["rotulo"], tipo="geojson", geojson=c["geojson"], estilo=c["estilo"],
                                          grupo="Planta Viária de Zacarias (DWG, 06/2025)", ligado=c["id"] in ("dwg_estradas", "dwg_limite")))
+        if planta.get("_raster_png") and os.path.exists(planta["_raster_png"]):
+            arquivos["planta_viaria_pdf.png"] = open(planta["_raster_png"], "rb").read()
+            dados["camadas"].append(dict(id="dwg_pdf", rotulo="Planta em PDF georreferenciada (imagem)", tipo="raster",
+                                         arquivo="planta_viaria_pdf.png", bounds=planta["raster_bounds"],
+                                         grupo="Planta Viária de Zacarias (DWG, 06/2025)", ligado=False, opacidade=0.85))
         from pyproj import Transformer
         crs0 = planta["crs_assumido"]
         base = Transformer.from_crs(crs0, "EPSG:4326", always_xy=True).transform(608000, 7676000)

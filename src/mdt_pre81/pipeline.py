@@ -234,6 +234,11 @@ def etapa_webmap(cfg):
         pj = os.path.join(cfg["_base"], pv["json"])
         if os.path.exists(pj):
             planta = json.load(open(pj, encoding="utf-8"))
+            rj = os.path.join(cfg["_base"], "data/planta_viaria/planta_pdf_georef.json")
+            rp = os.path.join(cfg["_base"], "data/planta_viaria/planta_pdf_georef.png")
+            if os.path.exists(rj) and os.path.exists(rp):
+                planta["_raster_png"] = rp
+                planta["raster_bounds"] = json.load(open(rj))["bounds"]
             for ch in ("pdf", "dwg"):
                 if pv.get(ch):
                     planta["_" + ch] = os.path.join(cfg["_base"], pv[ch])
